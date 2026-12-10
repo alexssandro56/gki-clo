@@ -139,6 +139,11 @@ static inline enum zone_type __gfp_zone(gfp_t flags)
 	if (z == ZONE_MOVABLE)
 		return LAST_VIRT_ZONE;
 
+	 /* Allow dma-buf etc to use virtual zones, if there is no movable zone */
+	if ((flags & __GFP_COMP) && (flags & __GFP_HIGHMEM) &&
+	    !static_branch_unlikely(&movablecore_enabled) && !movable_node_is_enabled())
+		return LAST_VIRT_ZONE;
+
 	return z;
 }
 
@@ -326,6 +331,7 @@ extern void __free_pages(struct page *page, unsigned int order);
 extern void free_pages(unsigned long addr, unsigned int order);
 
 struct page_frag_cache;
+void page_frag_cache_drain(struct page_frag_cache *nc);
 extern void __page_frag_cache_drain(struct page *page, unsigned int count);
 extern void *page_frag_alloc_align(struct page_frag_cache *nc,
 				   unsigned int fragsz, gfp_t gfp_mask,
