@@ -8,6 +8,14 @@ ifndef CONFIG_DEBUG_INFO
   CFLAGS_AUTOFDO_CLANG += -gmlt
 endif
 
+# Default to the AutoFDO profile shipped with the Android common kernel, so a
+# plain "make" picks it up. Pass CLANG_AUTOFDO_PROFILE= to build without one.
+ifeq ($(origin CLANG_AUTOFDO_PROFILE),undefined)
+  ifneq ($(wildcard $(abs_srctree)/android/gki/aarch64/afdo/kernel.afdo),)
+    CLANG_AUTOFDO_PROFILE := $(abs_srctree)/android/gki/aarch64/afdo/kernel.afdo
+  endif
+endif
+
 ifdef CLANG_AUTOFDO_PROFILE
   CFLAGS_AUTOFDO_CLANG += -fprofile-sample-use=$(CLANG_AUTOFDO_PROFILE)
 endif
