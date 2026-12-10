@@ -931,7 +931,14 @@ static inline int __ptep_clear_flush_young(struct vm_area_struct *vma,
 {
 	int young = __ptep_test_and_clear_young(vma, address, ptep);
 
-	if (young) {
+	/*
+	 * Do not flush the TLB for a young entry. A stale young entry in a TLB
+	 * only means the page may look recently used for a little longer; the
+	 * next context switch or flush drops it. Skipping the broadcast TLBI
+	 * makes page aging during reclaim much cheaper. Pixel kernels do the
+	 * same through a vendor hook.
+	 */
+	if (young && false) {
 		/*
 		 * We can elide the trailing DSB here since the worst that can
 		 * happen is that a CPU continues to use the young entry in its
