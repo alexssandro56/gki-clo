@@ -31,6 +31,7 @@
 #include <linux/irq_work.h>
 #include <linux/kthread.h>
 #include <linux/sched/cpufreq.h>
+#include <linux/sched/cputime.h>
 #include <linux/sched/nohz.h>
 #include <linux/slab.h>
 #include <linux/tick.h>
