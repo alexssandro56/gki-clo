@@ -210,6 +210,19 @@ config CPU_FREQ_GOV_SCHEDUTIL
 
 	  If in doubt, say N.
 
+config CPU_FREQ_GOV_SX_SCHEDUTIL
+	bool "'sx_schedutil' cpufreq policy governor"
+	depends on CPU_FREQ && SMP
+	select CPU_FREQ_GOV_ATTR_SET
+	select IRQ_WORK
+	help
+	  schedutil with separate up/down rate limits (up_rate_limit_us,
+	  down_rate_limit_us), less frequency headroom at light load and a
+	  faster decaying I/O-wait boost. Selected at runtime by writing
+	  "sx_schedutil" to scaling_governor.
+
+	  If in doubt, say N.
+
 config CPU_FREQ_AURORA_SAVER
 	bool "Screen-off CPU frequency cap (aurora_saver)"
 	depends on CPU_FREQ && INPUT && BACKLIGHT_CLASS_DEVICE
