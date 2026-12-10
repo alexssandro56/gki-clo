@@ -76,14 +76,6 @@ struct cpuset_remove_tasks_struct {
 };
 
 /*
- * Legacy hierarchy call to cgroup_transfer_tasks() is handled asynchrously
- */
-struct cpuset_remove_tasks_struct {
-	struct work_struct work;
-	struct cpuset *cs;
-};
-
-/*
  * Partition root states:
  *
  *   0 - member (not a partition root)
