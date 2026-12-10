@@ -210,15 +210,15 @@ config CPU_FREQ_GOV_SCHEDUTIL
 
 	  If in doubt, say N.
 
-config CPU_FREQ_CAPY_SAVER
-	bool "Screen-off CPU frequency cap (capy_saver)"
+config CPU_FREQ_AURORA_SAVER
+	bool "Screen-off CPU frequency cap (aurora_saver)"
 	depends on CPU_FREQ && INPUT && BACKLIGHT_CLASS_DEVICE
 	help
 	  Caps the maximum frequency of every cpufreq policy while the panel
 	  backlight reads 0, to save battery on background work with the
 	  screen off. Works on top of any governor through freq_qos.
 	  Touch or power-key input lifts the cap immediately.
-	  Tunables in /sys/module/capy_saver/parameters/.
+	  Tunables in /sys/module/aurora_saver/parameters/.
 
 	  If unsure, say N.
 

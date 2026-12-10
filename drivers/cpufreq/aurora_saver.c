@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * capy_saver - screen-off CPU frequency cap for the Capybara CLO kernel
+ * aurora_saver - screen-off CPU frequency cap for the Aurora CLO kernel
  *
  * While the panel is off the phone only runs background work (sync,
  * notifications, music, location).  Letting the big and prime clusters ramp to
@@ -18,10 +18,10 @@
  * Design based on onyx_balance by riza (riza220201/poco-f7-kernel), reduced
  * to the battery part: no boot boost, no touch boost.
  *
- * Tunables: /sys/module/capy_saver/parameters/
+ * Tunables: /sys/module/aurora_saver/parameters/
  */
 
-#define pr_fmt(fmt) "capy_saver: " fmt
+#define pr_fmt(fmt) "aurora_saver: " fmt
 
 #include <linux/backlight.h>
 #include <linux/cpufreq.h>
@@ -243,7 +243,7 @@ static int saver_input_connect(struct input_handler *handler,
 
 	handle->dev = dev;
 	handle->handler = handler;
-	handle->name = "capy_saver";
+	handle->name = "aurora_saver";
 
 	ret = input_register_handle(handle);
 	if (ret)
@@ -288,13 +288,13 @@ static struct input_handler saver_input_handler = {
 	.event		= saver_input_event,
 	.connect	= saver_input_connect,
 	.disconnect	= saver_input_disconnect,
-	.name		= "capy_saver",
+	.name		= "aurora_saver",
 	.id_table	= saver_input_ids,
 };
 
 /* ---- init ---------------------------------------------------------------- */
 
-static int __init capy_saver_init(void)
+static int __init aurora_saver_init(void)
 {
 	int cpu, ret;
 
@@ -328,4 +328,4 @@ static int __init capy_saver_init(void)
 		little_max_khz, big_max_khz, prime_max_khz, backlight_name);
 	return 0;
 }
-late_initcall(capy_saver_init);
+late_initcall(aurora_saver_init);
