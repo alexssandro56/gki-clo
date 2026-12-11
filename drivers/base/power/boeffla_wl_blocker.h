@@ -14,10 +14,21 @@
  *
  */
 
-#define BOEFFLA_WL_BLOCKER_VERSION	"1.1.0"
+#define BOEFFLA_WL_BLOCKER_VERSION	"1.1.1"
 
 #define LIST_WL_DEFAULT			"IPA_WS;IPA_CLIENT_APPS_WAN_COAL_CONS;IPA_CLIENT_APPS_WAN_LOW_LAT_CONS;IPA_CLIENT_APPS_LAN_CONS;rmnet_ipa%d;rmnet_ctl;RMNET_SHS;hal_bluetooth_lock"
 
 #define LENGTH_LIST_WL			1024
 #define LENGTH_LIST_WL_DEFAULT		1024
-#define LENGTH_LIST_WL_SEARCH		LENGTH_LIST_WL + LENGTH_LIST_WL_DEFAULT + 5
+#define LENGTH_LIST_WL_SEARCH		(LENGTH_LIST_WL + LENGTH_LIST_WL_DEFAULT + 5)
+
+/* Longest wakeup source name that can be matched. */
+#define LENGTH_WL_NAME			128
+
+#include <linux/spinlock.h>
+
+extern char list_wl_search[LENGTH_LIST_WL_SEARCH];
+extern bool wl_blocker_active;
+extern bool wl_blocker_debug;
+/* Protects list_wl_search and wl_blocker_active. */
+extern spinlock_t wl_blocker_lock;
