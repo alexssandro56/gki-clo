@@ -114,6 +114,17 @@ static void sxsu_update_rate_limits(struct sxsu_policy *sg_policy)
 					   sg_policy->down_rate_delay_ns);
 }
 
+static void sxsu_update_rate_limits_sync(struct sxsu_policy *sg_policy)
+{
+	/*
+	 * Serialize with the rate limit stores, so a stale tunable value is
+	 * not used for this policy (same as sugov_update_rate_limit_us_sync()).
+	 */
+	guard(mutex)(&sg_policy->tunables->attr_set.update_lock);
+
+	sxsu_update_rate_limits(sg_policy);
+}
+
 static bool sxsu_should_update_freq(struct sxsu_policy *sg_policy, u64 time)
 {
 	s64 delta_ns;
@@ -839,7 +850,7 @@ static int sxsu_start(struct cpufreq_policy *policy)
 	void (*uu)(struct update_util_data *data, u64 time, unsigned int flags);
 	unsigned int cpu;
 
-	sxsu_update_rate_limits(sg_policy);
+	sxsu_update_rate_limits_sync(sg_policy);
 	sg_policy->last_freq_update_time	= 0;
 	sg_policy->next_freq			= 0;
 	sg_policy->work_in_progress		= false;

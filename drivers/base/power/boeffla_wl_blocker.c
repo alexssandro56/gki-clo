@@ -17,6 +17,13 @@
 /*
  * Change log:
  *
+ * 1.1.1 (Aurora CLO)
+ *   - Lock the search list against concurrent updates
+ *   - Bound list writes to the buffer size (off-by-one overflow)
+ *   - Match wakeup source names up to LENGTH_WL_NAME characters
+ *   - Do not release wakelocks without ws->lock held
+ *   - version is read-only
+ *
  * 1.1.0 (01.09.2017)
  *   - By default, the following wakelocks are blocked in an own list
  *     qcom_rx_wakelock, wlan, wlan_wow_wl, wlan_extscan_wl, NETLINK
@@ -35,6 +42,9 @@
 #include <linux/device.h>
 #include <linux/miscdevice.h>
 #include <linux/printk.h>
+#include <linux/slab.h>
+#include <linux/string.h>
+#include <linux/mutex.h>
 #include "boeffla_wl_blocker.h"
 
 
@@ -45,25 +55,51 @@
 char list_wl[LENGTH_LIST_WL] = {0};
 char list_wl_default[LENGTH_LIST_WL_DEFAULT] = {0};
 
-extern char list_wl_search[LENGTH_LIST_WL_SEARCH];
-extern bool wl_blocker_active;
-extern bool wl_blocker_debug;
 
 
 /*****************************************/
 // internal functions
 /*****************************************/
 
+static DEFINE_MUTEX(wl_list_mutex);
+
 static void build_search_string(char *list1, char *list2)
 {
+	unsigned long flags;
+
+	spin_lock_irqsave(&wl_blocker_lock, flags);
+
 	// store wakelock list and search string (with semicolons added at start and end)
-	sprintf(list_wl_search, ";%s;%s;", list1, list2);
+	snprintf(list_wl_search, sizeof(list_wl_search), ";%s;%s;", list1, list2);
 
 	// set flag if wakelock blocker should be active (for performance reasons)
-	if (strlen(list_wl_search) > 5)
-		wl_blocker_active = true;
-	else
-		wl_blocker_active = false;
+	WRITE_ONCE(wl_blocker_active, strlen(list_wl_search) > 5);
+
+	spin_unlock_irqrestore(&wl_blocker_lock, flags);
+}
+
+// copy the first whitespace-delimited word of @buf into @dst
+static int store_list(char *dst, size_t size, const char *buf, size_t n)
+{
+	char *tmp;
+
+	if (n >= size)
+		return -EINVAL;
+
+	tmp = kzalloc(size, GFP_KERNEL);
+	if (!tmp)
+		return -ENOMEM;
+
+	if (sscanf(buf, "%1023s", tmp) != 1)
+		tmp[0] = '\0';
+
+	mutex_lock(&wl_list_mutex);
+	strscpy(dst, tmp, size);
+	build_search_string(list_wl_default, list_wl);
+	mutex_unlock(&wl_list_mutex);
+
+	kfree(tmp);
+	return 0;
 }
 
 
@@ -84,17 +120,10 @@ static ssize_t wakelock_blocker_show(struct device *dev, struct device_attribute
 static ssize_t wakelock_blocker_store(struct device * dev, struct device_attribute *attr,
 			     const char * buf, size_t n)
 {
-	int len = n;
-
-	// check if string is too long to be stored
-	if (len > LENGTH_LIST_WL)
-		return -EINVAL;
-
 	// store user configured wakelock list and rebuild search string
-	sscanf(buf, "%s", list_wl);
-	build_search_string(list_wl_default, list_wl);
+	int ret = store_list(list_wl, sizeof(list_wl), buf, n);
 
-	return n;
+	return ret ? ret : n;
 }
 
 
@@ -111,17 +140,10 @@ static ssize_t wakelock_blocker_default_show(struct device *dev, struct device_a
 static ssize_t wakelock_blocker_default_store(struct device * dev, struct device_attribute *attr,
 			     const char * buf, size_t n)
 {
-	int len = n;
-
-	// check if string is too long to be stored
-	if (len > LENGTH_LIST_WL_DEFAULT)
-		return -EINVAL;
-
 	// store default, predefined wakelock list and rebuild search string
-	sscanf(buf, "%s", list_wl_default);
-	build_search_string(list_wl_default, list_wl);
+	int ret = store_list(list_wl_default, sizeof(list_wl_default), buf, n);
 
-	return n;
+	return ret ? ret : n;
 }
 
 
@@ -172,7 +194,7 @@ static ssize_t version_show(struct device *dev, struct device_attribute *attr, c
 static DEVICE_ATTR(wakelock_blocker, 0644, wakelock_blocker_show, wakelock_blocker_store);
 static DEVICE_ATTR(wakelock_blocker_default, 0644, wakelock_blocker_default_show, wakelock_blocker_default_store);
 static DEVICE_ATTR(debug, 0664, debug_show, debug_store);
-static DEVICE_ATTR(version, 0664, version_show, NULL);
+static DEVICE_ATTR(version, 0444, version_show, NULL);
 
 // define attributes
 static struct attribute *boeffla_wl_blocker_attributes[] = {
@@ -201,8 +223,14 @@ static struct miscdevice boeffla_wl_blocker_control_device = {
 
 static int boeffla_wl_blocker_init(void)
 {
+	int ret;
+
 	// register boeffla wakelock blocker control device
-	misc_register(&boeffla_wl_blocker_control_device);
+	ret = misc_register(&boeffla_wl_blocker_control_device);
+	if (ret) {
+		pr_err("Boeffla WL blocker: failed to register misc device (%d)\n", ret);
+		return ret;
+	}
 	if (sysfs_create_group(&boeffla_wl_blocker_control_device.this_device->kobj,
 				&boeffla_wl_blocker_control_group) < 0) {
 		printk("Boeffla WL blocker: failed to create sys fs object.\n");
@@ -210,8 +238,10 @@ static int boeffla_wl_blocker_init(void)
 	}
 
 	// initialize default list
-	sprintf(list_wl_default, "%s", LIST_WL_DEFAULT);
+	mutex_lock(&wl_list_mutex);
+	strscpy(list_wl_default, LIST_WL_DEFAULT, sizeof(list_wl_default));
 	build_search_string(list_wl_default, list_wl);
+	mutex_unlock(&wl_list_mutex);
 
 	// Print debug info
 	printk("Boeffla WL blocker: driver version %s started\n", BOEFFLA_WL_BLOCKER_VERSION);
