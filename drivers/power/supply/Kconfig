@@ -978,4 +978,14 @@ config CHARGER_QCOM_SMB2
 
 source "drivers/power/supply/qcom/Kconfig"
 
+config AURORA_CHARGE
+	bool "Aurora optional thermal input current relaxation"
+	depends on KPROBES && MODULES
+	help
+	  Hooks the Xiaomi MCA mca_vote() and, only when enabled at runtime,
+	  raises the input current limit voted by the "mca_thermal" client to
+	  a configurable minimum while the battery is below a configurable
+	  temperature. JEITA, voltage and other votes are left untouched.
+	  Disabled by default (aurora_charge.enabled=0).
+
 endif # POWER_SUPPLY
