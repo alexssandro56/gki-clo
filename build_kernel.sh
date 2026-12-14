@@ -28,7 +28,8 @@ if ! check_clang; then
     echo "No valid Clang found. Installing..."
     echo "1. AOSP r510928"
     echo "2. Zyc Clang 23.0"
-    read -p "Choose [1-2]: " clang_choice
+    clang_choice="${CLANG_CHOICE:-}"
+    [ -z "$clang_choice" ] && read -p "Choose [1-2]: " clang_choice
 
     case "$clang_choice" in
         1)
@@ -97,7 +98,7 @@ if ! grep -q '^CONFIG_DEBUG_INFO_BTF=y' "$OUT_DIR/.config"; then
     echo "Error: CONFIG_DEBUG_INFO_BTF was disabled by Kconfig (check pahole)."
     exit 1
 fi
-make -j17 O="$OUT_DIR" CC=clang LLVM=1 LLVM_IAS=1 KCFLAGS="-w" || exit 1
+make -j"${JOBS:-17}" O="$OUT_DIR" CC=clang LLVM=1 LLVM_IAS=1 KCFLAGS="-w" ${MAKE_TARGETS:-} || exit 1
 
 # Clean up old kernel zip files
 echo "Cleaning up old kernel zip files..."
