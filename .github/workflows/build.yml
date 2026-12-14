@@ -68,13 +68,18 @@ jobs:
           echo "path=$ZIP" >> "$GITHUB_OUTPUT"
           echo "name=${ZIP%.zip}" >> "$GITHUB_OUTPUT"
           echo "version=$(make -s kernelrelease O=out 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
+          # The Actions download is always a zip of what is uploaded, so upload
+          # the AnyKernel3 contents unpacked: the downloaded zip is then the
+          # flashable zip itself (META-INF at its root).
+          mkdir -p flashable
+          unzip -q "$ZIP" -d flashable
+          ls flashable
 
-      - name: Enviar zip (Artifacts)
+      - name: Enviar zip instalável (Artifacts)
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.zip.outputs.name }}
-          path: ${{ steps.zip.outputs.path }}
-          compression-level: 0
+          path: flashable/
           retention-days: 30
 
       - name: Publicar Release
