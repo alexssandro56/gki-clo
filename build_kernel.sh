@@ -61,12 +61,42 @@ if ! check_clang; then
     fi
 fi
 
+# pahole (dwarves) is required to generate BTF (CONFIG_DEBUG_INFO_BTF)
+check_pahole() {
+    command -v pahole >/dev/null 2>&1 || return 1
+    local ver
+    ver=$(pahole --version | tr -dc '0-9')
+    [ -n "$ver" ] && [ "$ver" -ge 121 ]
+}
+
+if ! check_pahole; then
+    echo "pahole >= 1.21 not found, installing dwarves..."
+    if command -v apt-get >/dev/null 2>&1; then
+        SUDO=""
+        [ "$(id -u)" -ne 0 ] && SUDO="sudo"
+        $SUDO apt-get update && $SUDO apt-get install -y dwarves
+    elif command -v pacman >/dev/null 2>&1; then
+        sudo pacman -S --noconfirm pahole
+    elif command -v dnf >/dev/null 2>&1; then
+        sudo dnf install -y dwarves
+    fi
+    if ! check_pahole; then
+        echo "Error: pahole >= 1.21 is required for BTF. Install the 'dwarves' package."
+        exit 1
+    fi
+fi
+echo "Using $(pahole --version)"
+
 # Set up toolchain
 export ARCH=arm64
 export SUBARCH=arm64
 
 # Build kernel
 make O="$OUT_DIR" CC=clang LLVM=1 LLVM_IAS=1 KCFLAGS="-w" $KERNEL_DEFCONFIG || exit 1
+if ! grep -q '^CONFIG_DEBUG_INFO_BTF=y' "$OUT_DIR/.config"; then
+    echo "Error: CONFIG_DEBUG_INFO_BTF was disabled by Kconfig (check pahole)."
+    exit 1
+fi
 make -j17 O="$OUT_DIR" CC=clang LLVM=1 LLVM_IAS=1 KCFLAGS="-w" || exit 1
 
 # Clean up old kernel zip files
