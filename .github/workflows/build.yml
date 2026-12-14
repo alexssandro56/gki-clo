@@ -49,10 +49,33 @@ jobs:
           pahole --version
 
       - name: Cache do Clang
+        id: clang-cache
         uses: actions/cache@v4
         with:
-          path: ${{ github.workspace }}/../toolchains/clang
+          # build_kernel.sh looks for clang in <parent of the repo>/toolchains/clang;
+          # actions/cache refuses paths containing '..', so use runner.workspace.
+          path: ${{ runner.workspace }}/toolchains/clang
           key: clang-r510928
+
+      - name: Baixar Clang (com novas tentativas)
+        if: steps.clang-cache.outputs.cache-hit != 'true'
+        run: |
+          URL="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android15-release/clang-r510928.tar.gz"
+          DEST="${{ runner.workspace }}/toolchains/clang"
+          TAR="${{ runner.temp }}/clang.tar.gz"
+          for i in 1 2 3 4 5 6; do
+            if wget -q -O "$TAR" "$URL"; then
+              break
+            fi
+            echo "Download falhou (tentativa $i), tentando de novo em $((i * 30))s..."
+            rm -f "$TAR"
+            sleep $((i * 30))
+          done
+          [ -s "$TAR" ] || { echo "Não foi possível baixar o Clang"; exit 1; }
+          mkdir -p "$DEST"
+          tar -xf "$TAR" -C "$DEST"
+          rm -f "$TAR"
+          "$DEST/bin/clang" --version | head -n1
 
       - name: Compilar
         env:
