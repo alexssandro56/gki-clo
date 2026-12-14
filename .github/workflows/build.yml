@@ -1,0 +1,88 @@
+name: Build Aurora CLO
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Publicar como Release no GitHub'
+        type: boolean
+        default: false
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Liberar espaço em disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost "$AGENT_TOOLSDIRECTORY"
+          sudo docker image prune --all --force || true
+          df -h /
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Instalar dependências
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison flex cpio dwarves libelf-dev libssl-dev \
+            lz4 zstd zip unzip perl python3 wget
+          pahole --version
+
+      - name: Cache do Clang
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/../toolchains/clang
+          key: clang-r510928
+
+      - name: Compilar
+        env:
+          CLANG_CHOICE: '1'
+          JOBS: '4'
+          MAKE_TARGETS: 'Image'
+        run: bash ./build_kernel.sh
+
+      - name: Localizar zip
+        id: zip
+        run: |
+          ZIP=$(ls -1t Aurora-CLO-*.zip | head -n1)
+          echo "path=$ZIP" >> "$GITHUB_OUTPUT"
+          echo "name=${ZIP%.zip}" >> "$GITHUB_OUTPUT"
+          echo "version=$(make -s kernelrelease O=out 2>/dev/null || true)" >> "$GITHUB_OUTPUT"
+
+      - name: Enviar zip (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.zip.outputs.name }}
+          path: ${{ steps.zip.outputs.path }}
+          compression-level: 0
+          retention-days: 30
+
+      - name: Publicar Release
+        if: github.event_name == 'workflow_dispatch' && inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.zip.outputs.name }}" "${{ steps.zip.outputs.path }}" \
+            --target "${{ github.sha }}" \
+            --title "${{ steps.zip.outputs.name }}" \
+            --notes "Kernel: ${{ steps.zip.outputs.version }} · commit ${{ github.sha }}"
