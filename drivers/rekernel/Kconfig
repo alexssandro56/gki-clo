@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: GPL-2.0
+menu "Re:Kernel"
+
+config REKERNEL
+	bool "Re:Kernel freezer event server"
+	depends on ANDROID_BINDER_IPC && ANDROID_VENDOR_HOOKS && NET
+	default n
+	help
+	  Re:Kernel (Sakion Team) tells app freezers ("tombstones" such as
+	  NoActive or Freezeit) when a frozen app is about to be woken: a
+	  binder transaction or reply to a frozen process, a fatal signal sent
+	  to it, its async binder buffer running full or, on request, inbound
+	  network traffic for a monitored uid. The freezer can then thaw the
+	  app in time instead of leaving it broken.
+
+	  Built in from the upstream LKM source, attached through the GKI
+	  vendor hooks, so binder.c and signal.c are not modified.
+
+config REKERNEL_LEGACY_NETLINK
+	bool "Use the legacy raw-netlink transport"
+	depends on REKERNEL
+	default y
+	help
+	  Talk to userspace over the raw netlink unit (22-25, port 100,
+	  discovered through /proc/rekernel) used by most existing freezer
+	  apps. Current librekernel falls back to it automatically. Say N to
+	  use the newer Generic Netlink family "rekernel" instead.
+
+endmenu
