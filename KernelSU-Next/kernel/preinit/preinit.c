@@ -96,7 +96,7 @@ static bool is_selinux_setup_susfs(struct user_arg_ptr *argv_user)
     if (!argv_user)
         return false;
 
-    argv_user_ptr = get_user_arg_ptr(*argv_user, 1);
+    argv_user_ptr = ksu_get_user_arg_ptr(*argv_user, 1);
     if (!argv_user_ptr || IS_ERR(argv_user_ptr)) {
         pr_err("!argv_user_ptr || IS_ERR(argv_user_ptr)\n");
         return false;

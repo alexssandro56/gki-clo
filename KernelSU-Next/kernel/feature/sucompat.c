@@ -147,7 +147,7 @@ int ksu_handle_execveat_init(struct filename *filename, struct user_arg_ptr *arg
     if (current->pid != 1 && is_init(current_cred())) {
         int ret;
         if (unlikely(strcmp(filename->name, KSUD_PATH) == 0)) {
-            const char __user *argv_user_ptr = get_user_arg_ptr(*argv_user, 0);
+            const char __user *argv_user_ptr = ksu_get_user_arg_ptr(*argv_user, 0);
             struct ksu_sulog_pending_event *pending_sucompat = NULL;
 
             pr_info("hook_manager: escape to root for init executing ksud: %d\n", current->pid);
