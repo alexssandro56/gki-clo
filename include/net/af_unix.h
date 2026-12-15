@@ -31,9 +31,15 @@ struct unix_vertex {
 	struct list_head edges;
 	struct list_head entry;
 	struct list_head scc_entry;
+#ifdef __GENKSYMS__
 	unsigned long out_degree;
 	unsigned long index;
 	unsigned long scc_index;
+#else
+	u64 out_degree;
+	u64 index;
+	u64 scc_index;
+#endif
 };
 
 struct unix_edge {
