@@ -272,7 +272,11 @@ struct kernfs_open_file {
 
 	size_t			atomic_write_len;
 	bool			mmapped:1;
+#ifdef __GENKSYMS__
 	bool			released:1;
+#else
+	bool			released;
+#endif
 	const struct vm_operations_struct *vm_ops;
 
 	ANDROID_KABI_RESERVE(1);
