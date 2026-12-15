@@ -55,12 +55,12 @@ jobs:
           # build_kernel.sh looks for clang in <parent of the repo>/toolchains/clang;
           # actions/cache refuses paths containing '..', so use runner.workspace.
           path: ${{ runner.workspace }}/toolchains/clang
-          key: clang-r510928
+          key: clang-r574158
 
       - name: Baixar Clang (com novas tentativas)
         if: steps.clang-cache.outputs.cache-hit != 'true'
         run: |
-          URL="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android15-release/clang-r510928.tar.gz"
+          URL="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android16-qpr2-release/clang-r574158.tar.gz"
           DEST="${{ runner.workspace }}/toolchains/clang"
           TAR="${{ runner.temp }}/clang.tar.gz"
           for i in 1 2 3 4 5 6; do

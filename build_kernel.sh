@@ -26,14 +26,14 @@ check_clang() {
 # Install Clang if needed
 if ! check_clang; then
     echo "No valid Clang found. Installing..."
-    echo "1. AOSP r510928"
+    echo "1. AOSP r574158 (clang 21)"
     echo "2. Zyc Clang 23.0"
     clang_choice="${CLANG_CHOICE:-}"
     [ -z "$clang_choice" ] && read -p "Choose [1-2]: " clang_choice
 
     case "$clang_choice" in
         1)
-            CLANG_URL="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android15-release/clang-r510928.tar.gz"
+            CLANG_URL="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android16-qpr2-release/clang-r574158.tar.gz"
             ARCHIVE_NAME="clang.tar.gz"
             mkdir -p "$CLANG_DIR"
             wget -P "$MAIN" "$CLANG_URL" -O "$MAIN/$ARCHIVE_NAME" || exit 1
