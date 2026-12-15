@@ -29,7 +29,7 @@ struct user_arg_ptr {
     } ptr;
 };
 
-static inline const char __user *get_user_arg_ptr(struct user_arg_ptr argv, int nr)
+static inline const char __user *ksu_get_user_arg_ptr(struct user_arg_ptr argv, int nr)
 {
     const char __user *native;
 
