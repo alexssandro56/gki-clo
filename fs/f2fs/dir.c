@@ -201,6 +201,7 @@ static struct f2fs_dir_entry *find_in_block(struct inode *dir,
  * Returns 1 for a match, 0 for no match, and -errno on an error.
  */
 static int f2fs_match_ci_name(const struct inode *dir, const struct qstr *name,
+			       const struct qstr *usr_name,
 			       const u8 *de_name, u32 de_name_len)
 {
 	const struct super_block *sb = dir->i_sb;
@@ -238,6 +239,8 @@ static int f2fs_match_ci_name(const struct inode *dir, const struct qstr *name,
 	} else {
 		/* utf8_strncasecmp_folded returns 0 on match */
 		res = (res == 0);
+		if (res && usr_name && utf8_ascii_alias(usr_name, &entry))
+			res = 0;
 	}
 out:
 	kfree(decrypted_name.name);
@@ -255,7 +258,8 @@ static inline int f2fs_match_name(const struct inode *dir,
 	if (fname->cf_name.name) {
 		struct qstr cf = FSTR_TO_QSTR(&fname->cf_name);
 
-		return f2fs_match_ci_name(dir, &cf, de_name, de_name_len);
+		return f2fs_match_ci_name(dir, &cf, fname->usr_fname,
+					  de_name, de_name_len);
 	}
 #endif
 	f.usr_fname = fname->usr_fname;

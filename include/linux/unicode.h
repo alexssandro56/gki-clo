@@ -58,6 +58,27 @@ int utf8_validate(const struct unicode_map *um, const struct qstr *str);
 int utf8_strncmp(const struct unicode_map *um,
 		 const struct qstr *s1, const struct qstr *s2);
 
+/*
+ * Casefolding ignores zero-width code points and folds a few non-ASCII
+ * letters to ASCII, so "Android/<U+200B>data" matches "Android/data" and
+ * slips past path checks done in userspace. Return true if only one of the
+ * two names is plain ASCII, so that callers can refuse such a match. This
+ * does not change the casefolded hash, thus names already on disk are not
+ * affected.
+ */
+static inline bool utf8_ascii_alias(const struct qstr *a, const struct qstr *b)
+{
+	unsigned char x = 0, y = 0;
+	unsigned int i;
+
+	for (i = 0; i < a->len; i++)
+		x |= a->name[i];
+	for (i = 0; i < b->len; i++)
+		y |= b->name[i];
+
+	return (x ^ y) & 0x80;
+}
+
 int utf8_strncasecmp(const struct unicode_map *um,
 		 const struct qstr *s1, const struct qstr *s2);
 int utf8_strncasecmp_folded(const struct unicode_map *um,
