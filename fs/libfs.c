@@ -1772,6 +1772,8 @@ static int generic_ci_d_compare(const struct dentry *dentry, unsigned int len,
 		barrier();
 	}
 	ret = utf8_strncasecmp(um, name, &qstr);
+	if (!ret && utf8_ascii_alias(name, &qstr))
+		return 1;
 	if (ret >= 0)
 		return ret;
 

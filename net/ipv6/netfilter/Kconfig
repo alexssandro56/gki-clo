@@ -281,6 +281,18 @@ config IP6_NF_TARGET_NPT
 
 endif # IP6_NF_NAT
 
+config AURORA_IP6_NAT
+	bool "ip6tables NAT table (Aurora)"
+	depends on NF_CONNTRACK && IP6_NF_NAT=n
+	depends on NETFILTER_ADVANCED
+	select NF_NAT
+	select NETFILTER_XT_NAT
+	help
+	  Build the ip6tables `nat' table while IP6_NF_NAT stays unset, as the
+	  Android base config for 6.6 requires. The table is only created when
+	  something asks for it. Used by VPN and tethering tools that need
+	  IPv6 masquerading.
+
 endif # IP6_NF_IPTABLES
 endmenu
 

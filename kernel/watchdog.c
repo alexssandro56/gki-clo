@@ -44,7 +44,11 @@ static DEFINE_MUTEX(watchdog_mutex);
 unsigned long __read_mostly watchdog_enabled;
 int __read_mostly watchdog_user_enabled = 1;
 static int __read_mostly watchdog_hardlockup_user_enabled = WATCHDOG_HARDLOCKUP_DEFAULT;
-static int __read_mostly watchdog_softlockup_user_enabled = 1;
+/*
+ * Off by default: it arms a 4 s hrtimer on every CPU only to report soft
+ * lockups. Enable with: echo 1 > /proc/sys/kernel/soft_watchdog
+ */
+static int __read_mostly watchdog_softlockup_user_enabled;
 int __read_mostly watchdog_thresh = 10;
 static int __read_mostly watchdog_thresh_next;
 static int __read_mostly watchdog_hardlockup_available;
