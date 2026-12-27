@@ -9,6 +9,7 @@
 #include <linux/interrupt.h>
 #include <linux/mm.h>
 #include <linux/module.h>
+#include <linux/moduleparam.h>
 #include <linux/net.h>
 #include <linux/vmalloc.h>
 #include <linux/zstd.h>
@@ -16,6 +17,33 @@
 
 
 #define ZSTD_DEF_LEVEL	3
+/* Levels above the default need a larger workspace, too costly for zram. */
+#define ZSTD_LEVEL_MAX	ZSTD_DEF_LEVEL
+#define ZSTD_LEVEL_MIN	(-100)
+
+static int zstd_level = ZSTD_DEF_LEVEL;
+
+static int zstd_level_set(const char *val, const struct kernel_param *kp)
+{
+	int level, ret;
+
+	ret = kstrtoint(val, 0, &level);
+	if (ret)
+		return ret;
+	/* The library treats 0 as "default"; refuse it to avoid confusion. */
+	if (!level || level < ZSTD_LEVEL_MIN || level > ZSTD_LEVEL_MAX)
+		return -EINVAL;
+
+	WRITE_ONCE(zstd_level, level);
+	return 0;
+}
+
+static const struct kernel_param_ops zstd_level_ops = {
+	.set = zstd_level_set,
+	.get = param_get_int,
+};
+module_param_cb(level, &zstd_level_ops, &zstd_level, 0644);
+MODULE_PARM_DESC(level, "Compression level, -100 (fastest) to 3 (default, best ratio)");
 
 struct zstd_ctx {
 	zstd_cctx *cctx;
@@ -26,14 +54,32 @@ struct zstd_ctx {
 
 static zstd_parameters zstd_params(void)
 {
-	return zstd_get_params(ZSTD_DEF_LEVEL, 0);
+	return zstd_get_params(READ_ONCE(zstd_level), 0);
+}
+
+/*
+ * The level can change while a context is in use, so size the workspace for
+ * every level that can be selected. All negative levels share the same table
+ * sizes, so one of them is enough.
+ */
+static size_t zstd_max_workspace(void)
+{
+	size_t size = 0;
+	int level;
+
+	for (level = -1; level <= ZSTD_LEVEL_MAX; level++) {
+		const zstd_parameters params = zstd_get_params(level, 0);
+
+		size = max(size, zstd_cctx_workspace_bound(&params.cParams));
+	}
+
+	return size;
 }
 
 static int zstd_comp_init(struct zstd_ctx *ctx)
 {
 	int ret = 0;
-	const zstd_parameters params = zstd_params();
-	const size_t wksp_size = zstd_cctx_workspace_bound(&params.cParams);
+	const size_t wksp_size = zstd_max_workspace();
 
 	ctx->cwksp = vzalloc(wksp_size);
 	if (!ctx->cwksp) {
